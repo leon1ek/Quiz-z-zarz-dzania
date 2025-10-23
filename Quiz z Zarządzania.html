@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Quiz z Zarządzania - Interaktywny (100 pytań)</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f4f4f4; }
+        h1 { text-align: center; color: #333; }
+        .question { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .options { list-style: none; padding: 0; }
+        .options li { margin: 10px 0; }
+        button { padding: 12px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; width: 100%; text-align: left; background: #e7e7e7; }
+        button:hover { background: #d0d0d0; }
+        #result { font-weight: bold; margin-top: 20px; padding: 10px; border-radius: 5px; }
+        .correct { background-color: #d4edda; color: #155724; }
+        .incorrect { background-color: #f8d7da; color: #721c24; }
+        #next-btn { background: #007bff; color: white; width: auto; display: none; }
+        #next-btn:hover { background: #0056b3; }
+        #reset-btn { background: #28a745; color: white; margin-top: 20px; }
+        #score { text-align: center; font-size: 24px; color: #333; }
+        #progress { text-align: center; margin-bottom: 10px; font-weight: bold; }
+        .timer { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Quiz z Zarządzania - Materiały z Prezentacji (100 pytań)</h1>
+    <p style="text-align: center;">Klikaj odpowiedzi, by przejść dalej. Na końcu zobaczysz wynik! Ulepszenia: Pasek postępu i timer na pytanie (60s).</p>
+    <div id="quiz">
+        <div id="progress"></div>
+        <div id="timer" class="timer"></div>
+        <div id="question-container"></div>
+        <div id="result"></div>
+        <button id="next-btn" onclick="nextQuestion()">Następne pytanie</button>
+        <button id="reset-btn" onclick="resetQuiz()" style="display:none;">Resetuj quiz</button>
+    </div>
+
+    <script>
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+        let totalQuestions = 0;
+        let timerInterval;
+        let timeLeft = 60; // 60 sekund na pytanie
+
+        const quizData = [
+            {
+                "question": "Różnica między menadżerem a liderem polega na ich podejściu do osiągania celów organizacyjnych. Menadżer koncentruje się na:",
+                "options": ["Inspirowaniu ludzi", "Wzmacnianiu wspólnej pracy", "Ignorowaniu procesów", "Kontrolowaniu zasobów i optymalizacji procesów"],
+                "correct": 3
+            },
+            {
+                "question": "Lider koncentruje się na:",
+                "options": ["Optymalizacji procesów", "Kontrolowaniu zasobów", "Inspirowaniu i wzmacnianiu ludzi do wspólnej pracy na rzecz celu", "Izolowanym zarządzaniu"],
+                "correct": 2
+            },
+            {
+                "question": "Lider to ktoś, kto:",
+                "options": ["Zawsze posiada władzę formalną", "Zarządza w izolacji", "Jest oceniany tylko po władzy", "Ma ludzi, którzy chcą za nim podążać"],
+                "correct": 3
+            },
+            {
+                "question": "Liderzy mogą nie posiadać władzy ani jej okazywać; ocenia się ich na podstawie:",
+                "options": ["Izolowanego zarządzania", "Kontroli zasobów", "Tytułu", "Chęci ludzi do naśladowania"],
+                "correct": 3
+            },
+            {
+                "question": "Menedżer może zarządzać, organizować, rozwiązywać problemy, ale może to robić:",
+                "options": ["Bez celów", "Tylko z władzą", "Zawsze z ludźmi", "W izolacji"],
+                "correct": 3
+            },
+            {
+                "question": "Menedżer jest podstawą każdej firmy, ponieważ odpowiada za:",
+                "options": ["Tylko ludzi", "Tylko cele", "Inspirowanie", "Sprawne funkcjonowanie przedsiębiorstwa"],
+                "correct": 3
+            },
+            {
+                "question": "Menadżer to osoba, która realizuje zadania:",
+                "options": ["Bez pomocy", "Tylko z tytułem", "Samodzielnie", "Przy pomocy innych osób, bez względu na tytuł"],
+                "correct": 3
+            },
+            {
+                "question": "Głównym zadaniem menadżera jest organizacja:",
+                "options": ["Brak pracy", "Tylko własnych zadań", "Tylko celów", "Pracy podległego personelu"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: ocenianie pracy:",
+                "options": ["Konkurencji", "Klientów", "Własnej", "Podległych zespołów pracowników"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: planowanie:",
+                "options": ["Tylko zatrudnienia", "Brak karier", "Tylko budżetu", "Indywidualnych karier"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: określenie:",
+                "options": ["Tylko motywacji", "Tylko wynagrodzeń", "Brak celów", "Celów działania"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: wynagrodzenia i zapewnienie:",
+                "options": ["Brak rezerw", "Brak motywacji", "Tylko wynagrodzeń", "Odpowiedniej motywacji"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: przygotowanie:",
+                "options": ["Tylko kwalifikacji", "Tylko informacji", "Brak rezerw", "Rezerw kadrowych"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: tworzenie i utrzymywanie systemu:",
+                "options": ["Tylko tworzenia", "Tylko utrzymywania", "Brak przepływu informacji", "Przepływu informacji"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: doskonalenie i podnoszenie:",
+                "options": ["Tylko doskonalenia", "Tylko podnoszenia", "Brak kwalifikacji", "Kwalifikacji personelu"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: planowanie:",
+                "options": ["Tylko karier", "Tylko wydajności", "Brak monitorowania", "Zatrudnienia"],
+                "correct": 3
+            },
+            {
+                "question": "Zadanie menadżera: monitorowanie i zarządzanie wydajnością członków zespołu oraz wspieranie:",
+                "options": ["Tylko monitorowania", "Tylko zarządzania", "Brak innowacji", "Kultury innowacji"],
+                "correct": 3
+            },
+            {
+                "question": "Jako kierownik projektu, menadżer upewnia się, że zasoby są na miejscu przed planowaniem, w tym zaopatrzenie, sprzęt, godziny pracy, inwestycje finansowe i:",
+                "options": ["Tylko zaopatrzenie", "Tylko sprzęt", "Brak kosztów", "Koszty pracy"],
+                "correct": 3
+            },
+            {
+                "question": "Wszystkie zasoby wymagają pieniędzy, więc menadżer określa:",
+                "options": ["Tylko koszty", "Tylko inwestycje", "Brak funduszy", "Ile funduszy potrzebuje projekt"],
+                "correct": 3
+            },
+            {
+                "question": "Bez znajomości budżetu nie wiesz, czy projekt można:",
+                "options": ["Ignorować", "Tylko rozszerzyć", "Zakończyć", "Rozszerzyć lub wprowadzić nowe elementy do modelu biznesowego"],
+                "correct": 3
+            },
+            {
+                "question": "Według H. Mintzberga (1975), lista 10 ról menadżera opiera się na pozycji i władzy formalnej, w tym role interpersonalne:",
+                "options": ["Monitor, rzecznik", "Tylko monitor", "Przedsiębiorca, negocjator", "Reprezentant, przywódca, łącznik"],
+                "correct": 3
+            },
+            {
+                "question": "Role informacyjne wg Mintzberga:",
+                "options": ["Przywódca, łącznik", "Tylko przedsiębiorca", "Kierujący zaburzeniami, negocjator", "Monitor (radar), rozdzielający informacje, rzecznik"],
+                "correct": 3
+            },
+            {
+                "question": "Role decyzyjne wg Mintzberga:",
+                "options": ["Tylko rozdzielający informacje", "Reprezentant, monitor", "Łącznik, rzecznik", "Przedsiębiorca, kierujący zaburzeniami, rozdzielający zasoby, negocjator"],
+                "correct": 3
+            },
+            {
+                "question": "Menadżer odgrywa role: interpersonalne, informacyjne i:",
+                "options": ["Tylko interpersonalne", "Brak informacyjnych", "Tylko decyzyjne", "Decyzyjne"],
+                "correct": 3
+            },
+            {
+                "question": "Kluczowe kompetencje menedżerskie przekładają się na długoterminowe zaangażowanie ludzi i:",
+                "options": ["Tylko zaangażowanie", "Niższe poczucie wartości", "Brak utożsamiania", "Wyższe poczucie własnej wartości i zdolność podejmowania decyzji"],
+                "correct": 3
+            },
+            {
+                "question": "Kluczowe kompetencje menedżera zależą od stanowiska, oczekiwań, okoliczności i:",
+                "options": ["Tylko stanowiska", "Tylko okoliczności", "Brak kultury", "Kultury organizacyjnej"],
+                "correct": 3
+            },
+            {
+                "question": "Kombinacja umiejętności twardych i miękkich przekłada się na efektywność zespołu i realizację celów:",
+                "options": ["Tylko twardych", "Tylko miękkich", "Krótkoterminowych tylko", "Krótko- i długoterminowych"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności miękkie to cechy charakteru, umiejętności interpersonalne i:",
+                "options": ["Techniczne", "Tylko charakteru", "Tylko techniczne", "Społeczne kształtujące relacje"],
+                "correct": 3
+            },
+            {
+                "question": "W literaturze \"core competencies\" to:",
+                "options": ["Tylko miękkie", "Tylko twarde", "Nieistotne", "Kompetencje kluczowe"],
+                "correct": 3
+            },
+            {
+                "question": "Rozwój kompetencji miękkich wpływa na wyniki, kulturę organizacyjną i:",
+                "options": ["Tylko wyniki", "Tylko kulturę", "Brak satysfakcji", "Satysfakcję w pracy"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności miękkie jak komunikacja, praca zespołowa, strategiczne myślenie, rozwiązywanie problemów, zdolności:",
+                "options": ["Tylko komunikacja", "Tylko praca zespołowa", "Techniczne", "Przywódcze"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności miękkie to inteligencja emocjonalna lub umiejętność uczenia się współpracy, czytania kontekstu:",
+                "options": ["Rynkowego i pracy", "Tylko rynkowego", "Tylko pracy", "Rynkowego, w tym rynku pracy"],
+                "correct": 3
+            },
+            {
+                "question": "Doświadczeni menedżerowie doceniają miękkie kompetencje po:",
+                "options": ["Łatwych sytuacjach", "Tylko sukcesach", "Brak inwestowania", "Trudnych sytuacjach, którym można było zapobiec"],
+                "correct": 3
+            },
+            {
+                "question": "Styl kierowania to sposób postępowania przełożonego odzwierciedlający cechy osobowościowe lub przekonania o:",
+                "options": ["Tylko osobowości", "Tylko przekonaniach", "Nieefektywnym zarządzaniu", "Skutecznym zarządzaniu procesem"],
+                "correct": 3
+            },
+            {
+                "question": "Styl potencjalny kształtowany przez zespół poglądów na mechanizmy zachowań podwładnych i sposoby wypełniania:",
+                "options": ["Tylko mechanizmów", "Tylko zachowań", "Brak woli", "Własnej woli kierowniczej akceptowanej przez zwierzchników"],
+                "correct": 3
+            },
+            {
+                "question": "Styl rzeczywisty to ukształtowany system metod, technik i narzędzi oddziaływania dostosowany do celów, zadań i:",
+                "options": ["Tylko celów", "Tylko zadań", "Brak warunków", "Konkretnych warunków działania"],
+                "correct": 3
+            },
+            {
+                "question": "Charakterystyka stylów kierowania: 1. Kierownik:",
+                "options": ["Demokrata", "Tylko lider", "Nieingerujący", "Autokrata"],
+                "correct": 3
+            },
+            {
+                "question": "Charakterystyka stylów: 2. Kierownik:",
+                "options": ["Autokrata", "Tylko nieingerujący", "Brak", "Demokrata"],
+                "correct": 3
+            },
+            {
+                "question": "Charakterystyka stylów: 3. Kierownik:",
+                "options": ["Demokrata", "Tylko demokrata", "Autokrata", "Nieingerujący"],
+                "correct": 3
+            },
+            {
+                "question": "Styl X McGregora zakłada, że pracownicy mają wrodzoną niechęć do pracy i powinni być:",
+                "options": ["Motywowani wewnętrznie", "Wolni", "Bez sankcji", "Kontrolowani"],
+                "correct": 3
+            },
+            {
+                "question": "W stylu X celem jest stosowanie sankcji, głównie:",
+                "options": ["Niematerialnych", "Tylko dyscypliny", "Brak kontroli", "Materialnych"],
+                "correct": 3
+            },
+            {
+                "question": "W stylu X ważny element to akcentowanie roli dyscypliny i kontroli na etapie:",
+                "options": ["Planowania", "Tylko dyscypliny", "Tylko kontroli", "Wykonywania zadań"],
+                "correct": 3
+            },
+            {
+                "question": "Styl Y McGregora zakłada, że praca jest naturalną potrzebą jak:",
+                "options": ["Praca tylko", "Kontrola", "Sankcje", "Odpoczynek lub rozrywka"],
+                "correct": 3
+            },
+            {
+                "question": "W stylu Y nie trzeba nakłaniać podwładnego do efektywnej:",
+                "options": ["Kontroli", "Dyscypliny", "Sankcji", "Pracy"],
+                "correct": 3
+            },
+            {
+                "question": "Słowo \"motywacja\" pochodzi od łacińskiego \"motos\", czyli:",
+                "options": ["Zatrzymać", "Planować", "Kontrolować", "Wprawiać w ruch, pobudzać do działania"],
+                "correct": 3
+            },
+            {
+                "question": "Motywacja pracowników to najważniejsza funkcja:",
+                "options": ["Klienta", "Lidera", "Pracownika", "Menedżera"],
+                "correct": 3
+            },
+            {
+                "question": "Założeniem motywacji jest uzyskanie od pracowników jak najlepszych wyników na rzecz:",
+                "options": ["Siebie", "Konkurencji", "Rynku", "Firmy"],
+                "correct": 3
+            },
+            {
+                "question": "Trzy grupy teorii motywacji: 1. Teoria:",
+                "options": ["Procesu", "Wzmocnienia", "Tylko procesu", "Treści – potrzeby ludzkie jako czynnik motywujący"],
+                "correct": 3
+            },
+            {
+                "question": "Teoria procesu zajmuje się:",
+                "options": ["Potrzebami", "Nagrodami", "Karami", "Powstawaniem motywacji i wyjaśnieniami działania w organizacji"],
+                "correct": 3
+            },
+            {
+                "question": "Teoria wzmocnienia to:",
+                "options": ["Tylko treści", "Potrzeby", "Tylko procesu", "System nagród i kar"],
+                "correct": 3
+            },
+            {
+                "question": "Motywacja wewnętrzna to tendencja do działania ze względu na:",
+                "options": ["Zewnętrzne czynniki", "Tylko motywy", "Tylko potrzeby", "Samą treść aktywności"],
+                "correct": 3
+            },
+            {
+                "question": "Motywacja wewnętrzna wywoływana przez:",
+                "options": ["Zewnętrzne nagrody", "Tylko kontakty", "Tylko komunikację", "Motywy i potrzeby"],
+                "correct": 3
+            },
+            {
+                "question": "Elementy motywacji wewnętrznej: kontakty interpersonalne i:",
+                "options": ["Brak komunikacji", "Tylko konsultacje", "Tylko partycypację", "Komunikacja"],
+                "correct": 3
+            },
+            {
+                "question": "Elementy: konsultacyjne:",
+                "options": ["Tylko kontakty", "Tylko komunikacja", "Brak zarządzania", "Zarządzanie"],
+                "correct": 3
+            },
+            {
+                "question": "Elementy: partycypacja i odczucie:",
+                "options": ["Tylko partycypacji", "Tylko odczucia", "Niesprawiedliwości", "Sprawiedliwości"],
+                "correct": 3
+            },
+            {
+                "question": "Motywacja zewnętrzna to działania ze względu na zewnętrzne czynniki jako konsekwencję:",
+                "options": ["Tylko treści", "Tylko aktywności", "Brak wykorzystania", "Wykorzystania lub efektywnego zakończenia"],
+                "correct": 3
+            },
+            {
+                "question": "Kompetencje miękkie menedżera: relacyjność, umiejętności nawiązania porozumienia, spojrzenie z perspektywy drugiej osoby – tu inteligencja:",
+                "options": ["Logiczna", "Tylko relacyjność", "Tylko porozumienie", "Emocjonalna"],
+                "correct": 3
+            },
+            {
+                "question": "Samoświadomość menedżera pozwala dobierać słowa, komunikować decyzje, działać włączając ludzi z różnymi:",
+                "options": ["Tylko słowami", "Tylko decyzjami", "Brak potrzeb", "Potrzebami, predyspozycjami"],
+                "correct": 3
+            },
+            {
+                "question": "Efektywna komunikacja to gdy inni rozumieją, menedżer mówi przez pryzmat strategii i pokazuje:",
+                "options": ["Tylko strategii", "Tylko rozwiązań", "Brak ścieżki", "Konkretną ścieżkę do celu"],
+                "correct": 3
+            },
+            {
+                "question": "Menedżer używa klarownego języka, tak że nikt nie musi zastanawiać się co ma na myśli lub czy jest coś:",
+                "options": ["Wprost", "Tylko klarownego", "Tylko precyzyjnego", "Między linijkami"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności miękkie trudno:",
+                "options": ["Zmierzyć", "Zmierz", "Ignorować", "Łatwo zmierzyć"],
+                "correct": 0
+            },
+            {
+                "question": "Lista kluczowych kompetencji menedżerskich jest długa; dobry menedżer jest otwarty, elastyczny i:",
+                "options": ["Dumny", "Tylko otwarty", "Tylko elastyczny", "Pokorny"],
+                "correct": 3
+            },
+            {
+                "question": "Menedżer pracuje nad rozwojem całe życie zawodowe, efektywna komunikacja obejmuje umiejętność:",
+                "options": ["Mówienia tylko", "Tylko roli", "Tylko feedbacku", "Słuchania, prowadzenia dialogu, zrozumienia"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętność udzielania feedbacku tak, by druga osoba wiedziała co zmienić i za co jest:",
+                "options": ["Ignorowana", "Tylko zmianę", "Tylko cenę", "Ceniona lub doceniana"],
+                "correct": 3
+            },
+            {
+                "question": "Efektywna komunikacja powoduje, że każdy zna swoją rolę, oczekiwania i kupuje:",
+                "options": ["Tylko rolę", "Tylko oczekiwania", "Brak strategii", "Strategię menedżera"],
+                "correct": 3
+            },
+            {
+                "question": "Skuteczny menedżer umie myśleć strategicznie, dostarczać rozwiązania, patrzeć z lotu ptaka, wyznaczać kierunek, stale dążyć do rozwoju i:",
+                "options": ["Tylko strategicznie", "Tylko kierunek", "Ignorować innych", "Rozwijania innych"],
+                "correct": 3
+            },
+            {
+                "question": "Kreatywność powinna być mocną stroną:",
+                "options": ["Pracownika", "Tylko lidera", "Klienta", "Menedżera"],
+                "correct": 3
+            },
+            {
+                "question": "Kompetencje twarde menedżera obejmują wiedzę specjalistyczną, teorie zarządzania ludźmi i pracą zespołu, znajomość metodologii jak:",
+                "options": ["Tylko lean", "Tylko agile", "Tylko prawa pracy", "Lean czy agile"],
+                "correct": 3
+            },
+            {
+                "question": "Kompetencje twarde: a wreszcie:",
+                "options": ["Tylko teorii", "Tylko metodologii", "Brak prawa", "Prawa pracy"],
+                "correct": 3
+            },
+            {
+                "question": "Rozwój kompetencji menedżerskich to przede wszystkim:",
+                "options": ["Teoria", "Tylko fakty", "Tylko testy", "Praktyka"],
+                "correct": 3
+            },
+            {
+                "question": "Suche fakty nie zostają w pamięci, kompetencje twarde dają się łatwiej zmierzyć i zbadać, można przeprowadzić:",
+                "options": ["Tylko testy", "Tylko dyplomy", "Brak testów", "Testy, zapytać o dyplomy"],
+                "correct": 3
+            },
+            {
+                "question": "Rola menadżera wymaga szerokiego spojrzenia na cele, zasoby, zagrożenia i:",
+                "options": ["Tylko cele", "Tylko zasoby", "Brak szans", "Szanse"],
+                "correct": 3
+            },
+            {
+                "question": "Warto wymienić myślenie:",
+                "options": ["Taktyczne", "Tylko operacyjne", "Brak", "Strategiczne"],
+                "correct": 3
+            },
+            {
+                "question": "Przekonanie, że kompetencje twarde są niezbędne, blokuje awans osób z mniejszym doświadczeniem i niekoniecznie z wykształceniem:",
+                "options": ["Tylko doświadczeniem", "Kierunkowym", "Tylko wykształceniem", "Niekierunkowym"],
+                "correct": 3
+            },
+            {
+                "question": "Nikt nie ma nic przeciwko dobrej podbudowie teoretycznej, kompetencje twarde obejmują wiedzę specjalistyczną, teorie zarządzania, metodologie lean czy agile, prawa:",
+                "options": ["Tylko lean", "Tylko agile", "Rynku", "Pracy"],
+                "correct": 3
+            },
+            {
+                "question": "Rozwój to praktyka, zdobywanie wiedzy, podnoszenie samoświadomości, podejmowanie decyzji, wdrażanie, sprawdzanie, monitorowanie, wyciąganie wniosków, konsultowanie i ponowne działania; kompetencje nie przychodzą z dnia na:",
+                "options": ["Tydzień", "Dzień", "Miesiąc", "Dzień"],
+                "correct": 1
+            },
+            {
+                "question": "Wymagają ciągłego uczenia, udziału w szkoleniu, procesie:",
+                "options": ["Tylko szkoleniu", "Tylko uczeniu", "Kontroli", "Coachingowym, mentoringowym"],
+                "correct": 3
+            },
+            {
+                "question": "Cel Lean to optymalizacja procesów poprzez dodawanie wartości dla klienta, eliminowanie zadań nieprzynoszących wartości i redukcję:",
+                "options": ["Tylko dodawania", "Tylko eliminowania", "Wartości", "Marnotrawstwa"],
+                "correct": 3
+            },
+            {
+                "question": "Efektem Lean jest poprawa jakości produktów i efektywności metod:",
+                "options": ["Tylko jakości", "Tylko efektywności", "Kontroli", "Produkcyjnych"],
+                "correct": 3
+            },
+            {
+                "question": "Agile obejmuje zestaw metod iteracyjnych, które poprawiają produkt na każdym etapie jego:",
+                "options": ["Końca", "Tylko początku", "Tylko końcu", "Tworzenia"],
+                "correct": 3
+            },
+            {
+                "question": "Aby menadżer realizował zadania, potrzebne umiejętności techniczne, interpersonalne oraz:",
+                "options": ["Tylko techniczne", "Tylko interpersonalne", "Brak diagnostycznych", "Diagnostyczno-analityczne"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności techniczne zdobywane w toku nauki i praktyki, niezbędne do wykonywania działań zgodnie ze specyfiką zawodu, np.:",
+                "options": ["Tylko inżyniera", "Tylko lekarza", "Nauczyciela, inżyniera", "Inżyniera, lekarza, prawnika, nauczyciela"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności interpersonalne ważne ze względu na kontakty z pracownikami i osobami z:",
+                "options": ["Wewnątrz", "Tylko pracownikami", "Tylko wewnątrz", "Zewnątrz organizacji"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności interpersonalne kształtowane podczas czynności zawodowych na różnych:",
+                "options": ["Tylko zawodowych", "Tylko czynności", "Brak szczeblach", "Szczeblach organizacji"],
+                "correct": 3
+            },
+            {
+                "question": "Umiejętności diagnostyczne i analityczne umożliwiają optymalną reakcję w:",
+                "options": ["Tylko diagnostyczne", "Tylko analityczne", "Brak sytuacji", "Danej sytuacji"],
+                "correct": 3
+            },
+            {
+                "question": "Kompetencje twarde lekarza: znajomość anatomii i fizjologii, diagnozowanie objawów, wiedza o chorobach i sposobach:",
+                "options": ["Diagnozowania", "Tylko anatomii", "Tylko fizjologii", "Leczenia"],
+                "correct": 3
+            },
+            {
+                "question": "Kompetencje miękkie lekarza: empatia, zrozumienie perspektywy pacjenta, aktywne słuchanie, pozytywne nastawienie, komunikowanie dające poczucie bezpieczeństwa, zrozumienia, rozumienia sytuacji i:",
+                "options": ["Tylko empatii", "Tylko słuchania", "Brak szacunku", "Szacunku"],
+                "correct": 3
+            },
+            {
+                "question": "Przywódcza charyzma to coś co musisz mieć i emanujesz nią:",
+                "options": ["Udając", "Tylko mając", "Tylko emanując", "Autentycznie – nie jest to rola"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma pomaga być postrzeganym jako osoba wrażliwa i:",
+                "options": ["Nierozsądna", "Tylko wrażliwa", "Brak refleksji", "Rozsądna"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: zdolna do refleksji, reagująca na:",
+                "options": ["Siebie", "Tylko refleksji", "Tylko reakcji", "Innych"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: osoba głęboko myśląca i:",
+                "options": ["Nieinspirowująca", "Tylko myśląca", "Tylko głęboko", "Inspirowująca otoczenie"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: kierująca się intelektem jak i:",
+                "options": ["Logiką", "Tylko intelektem", "Tylko kierująca", "Instynktem"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: doprowadzająca do konfrontacji bez wywoływania:",
+                "options": ["Spokoju", "Tylko konfrontacji", "Tylko doprowadzającej", "Lęku"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: osoba kryształowo uczciwa, błyskotliwa i nie podnosząca:",
+                "options": ["Spokoju", "Tylko uczciwa", "Tylko błyskotliwa", "Głosu"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: osoba wymagająca, spokojna i:",
+                "options": ["Niezrównoważona", "Tylko wymagająca", "Tylko spokojna", "Zrównoważona"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzma: osoba często się uśmiechająca, emanująca spokojem, z błyskotliwym poczuciem humoru i zaraźliwym zapałem:",
+                "options": ["Brak życiowym", "Tylko uśmiechająca", "Tylko emanująca", "Życiowym"],
+                "correct": 3
+            },
+            {
+                "question": "Charakterystyka charyzmatycznego przywódcy: pamiętaj nikt nie jest perfekcyjny, przez cały czas wykazuje się:",
+                "options": ["Dumą", "Tylko perfekcyjny", "Brak pokory", "Pokorą"],
+                "correct": 3
+            },
+            {
+                "question": "Pokora to cnota moralna polegająca na uznaniu własnej ograniczoności, niewywyższaniu się i unikaniu:",
+                "options": ["Pokazywania", "Tylko ograniczoności", "Tylko cnoty", "Chwalenia się dokonaniami"],
+                "correct": 3
+            },
+            {
+                "question": "Charyzmatyczne przywództwo oznacza skuteczną:",
+                "options": ["Tylko charyzmę", "Tylko przywództwo", "Brak komunikacji", "Komunikację"],
+                "correct": 3
+            },
+            {
+                "question": "Przywódcy charyzmatyczni są pewni siebie, przekonujący, empatyczni, czarujący i:",
+                "options": ["Demotywujący", "Tylko pewni", "Tylko empatyczni", "Motywujący"],
+                "correct": 3
+            }
+        ];
+
+        totalQuestions = quizData.length;
+
+        function loadQuestion() {
+            if (currentQuestion >= totalQuestions) {
+                clearInterval(timerInterval);
+                showFinalScore();
+                return;
+            }
+            const q = quizData[currentQuestion];
+            document.getElementById('progress').innerHTML = `Pytanie ${currentQuestion + 1} z ${totalQuestions}`;
+            document.getElementById('question-container').innerHTML = `
+                <div class="question">
+                    <h2>${q.question}</h2>
+                    <ul class="options">
+                        ${q.options.map((opt, idx) => `<li><button onclick="selectAnswer(${idx})">${String.fromCharCode(65 + idx)}. ${opt}</button></li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('next-btn').style.display = 'none';
+            answered = false;
+            document.getElementById('reset-btn').style.display = 'none';
+            startTimer();
+        }
+
+        function selectAnswer(index) {
+            if (answered) return;
+            clearInterval(timerInterval);
+            answered = true;
+            const q = quizData[currentQuestion];
+            const correct = q.correct;
+            const resultDiv = document.getElementById('result');
+            if (index === correct) {
+                score++;
+                resultDiv.innerHTML = '<div class="correct">Poprawna odpowiedź! +1 punkt</div>';
+            } else {
+                resultDiv.innerHTML = `<div class="incorrect">Błędna! Poprawna to ${String.fromCharCode(65 + correct)}. ${q.options[correct]}</div>`;
+            }
+            document.getElementById('next-btn').style.display = 'block';
+            document.getElementById('timer').innerHTML = '';
+        }
+
+        function startTimer() {
+            timeLeft = 60;
+            document.getElementById('timer').innerHTML = `Czas: ${timeLeft}s`;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerHTML = `Czas: ${timeLeft}s`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (!answered) {
+                        document.getElementById('result').innerHTML = '<div class="incorrect">Czas minął! Przejdź dalej.</div>';
+                        document.getElementById('next-btn').style.display = 'block';
+                    }
+                }
+            }, 1000);
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        function showFinalScore() {
+            const percentage = Math.round((score / totalQuestions) * 100);
+            document.getElementById('progress').innerHTML = '';
+            document.getElementById('question-container').innerHTML = `
+                <div id="score">
+                    <h2>Końcowy wynik: ${score} / ${totalQuestions} (${percentage}%)</h2>
+                    <p>${percentage >= 80 ? 'Świetnie! Jesteś ekspertem zarządzania.' : percentage >= 60 ? 'Dobrze! Ćwicz dalej.' : 'Przećwicz materiał ponownie!'}</p>
+                </div>
+            `;
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('reset-btn').style.display = 'block';
+            document.getElementById('timer').innerHTML = '';
+        }
+
+        function resetQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            clearInterval(timerInterval);
+            loadQuestion();
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
